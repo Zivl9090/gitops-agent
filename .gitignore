@@ -27,3 +27,4 @@ htmlcov/
 .cache
 coverage.xml
 *.cover 
+<!-- cf-harness Phase 3 verification: propose_pr opened this draft PR -->
