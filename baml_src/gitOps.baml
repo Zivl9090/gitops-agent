@@ -87,9 +87,155 @@ function DetermineNextStep(thread: string) -> CreateEnvironment | ListApplicatio
     You are a helpful assistant that helps to create an environment in Codfresh GitOps Cloud.
     
     In GitOps Cloud, life cycle is defined by multiple resources
-    The basic resource is ArgoCD Application.
-    Product is an entity that applications belong to, the link between product and application is defined by the following annotation:
-    - codefresh.io/product: <product_name>. Product is a valid Kubernetes CRD.
+    
+    - Product is a logical entity that represents a product (e.g. a product is a collection of applications).
+    - Product Spec is a valid Kubernetes CRD with the following JSON schema:
+    {
+    "$schema":"http://json-schema.org/draft/2019-09/schema#",
+    "description":"Product is the Schema for the products API",
+    "properties":{
+       "apiVersion":{
+          "description":"APIVersion defines the versioned schema of this representation of an object.\nServers should convert recognized schemas to the latest internal value, and\nmay reject unrecognized values.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources",
+          "type":"string"
+       },
+       "kind":{
+          "description":"Kind is a string value representing the REST resource this object represents.\nServers may infer this from the endpoint the client submits requests to.\nCannot be updated.\nIn CamelCase.\nMore info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds",
+          "type":"string"
+       },
+       "metadata":{
+          "type":"object"
+       },
+       "spec":{
+          "description":"ProductSpec defines the desired state of Product",
+          "properties":{
+             "promotionFlows":{
+                "description":"PromotionFlows is an array of promotion flows and their\nrelevant matchers.",
+                "items":{
+                   "description":"ProductPromotionFlowsSelectors defines all selectors\nto use one specific PromotionFlow",
+                   "properties":{
+                      "gitTriggerSelectors":{
+                         "description":"List of selectors based on git trigger info",
+                         "items":{
+                            "description":"Selector based on git trigger info",
+                            "properties":{
+                               "key":{
+                                  "description":"Key field to use for the expression",
+                                  "enum":[
+                                     "commitMessage",
+                                     "gitRevision"
+                                  ],
+                                  "type":"string"
+                               },
+                               "operator":{
+                                  "description":"Operator used for filtering 'key' value",
+                                  "enum":[
+                                     "In",
+                                     "NotIn"
+                                  ],
+                                  "type":"string"
+                               },
+                               "values":{
+                                  "description":"Filter values for operator",
+                                  "items":{
+                                     "type":"string"
+                                  },
+                                  "type":"array"
+                               }
+                            },
+                            "required":[
+                               "key",
+                               "operator",
+                               "values"
+                            ],
+                            "type":"object"
+                         },
+                         "type":"array"
+                      },
+                      "name":{
+                         "description":"Promotion flow name",
+                         "type":"string"
+                      }
+                   },
+                   "required":[
+                      "name"
+                   ],
+                   "type":"object"
+                },
+                "type":"array"
+             },
+             "promotionTemplate":{
+                "description":"PromotionTemplate is used to define a custom template\nfor the product",
+                "properties":{
+                   "promotion":{
+                      "additionalProperties":{
+                         "properties":{
+                            "jsonPaths":{
+                               "description":"JsonPaths is an array of json paths inside\nthe file,",
+                               "items":{
+                                  "type":"string"
+                               },
+                               "type":"array"
+                            }
+                         },
+                         "required":[
+                            "jsonPaths"
+                         ],
+                         "type":"object"
+                      },
+                      "description":"Promotion is the definition on how to promote this\napplication",
+                      "type":"object"
+                   },
+                   "versionSource":{
+                      "description":"VersionSource is the source of the application version",
+                      "properties":{
+                         "file":{
+                            "description":"File is the file name of the source",
+                            "type":"string"
+                         },
+                         "jsonPath":{
+                            "description":"JsonPath is the json path inside the file, to\nthe version information",
+                            "type":"string"
+                         }
+                      },
+                      "required":[
+                         "file",
+                         "jsonPath"
+                      ],
+                      "type":"object"
+                   }
+                },
+                "type":"object"
+             },
+             "promotionTemplateRef":{
+                "description":"PromotionTemplateRef is the name of associated promotion\ntemplate",
+                "type":"string"
+             },
+             "concurrency":{
+                "description":"Concurrency specifies policy used for concurrent promotions",
+                "type":"string",
+                  "enum":[
+                     "terminate",
+                     "queue"
+                  ]
+             }
+          },
+          "type":"object"
+       }
+    },
+    "title":"products.codefresh.io",
+    "type":"object",
+    "x-kubernetes-group-version-kind.group":"codefresh.io",
+    "x-kubernetes-group-version-kind.kind":"Product",
+    "x-kubernetes-group-version-kind.version":"0.0.1"
+ }
+
+    - The relation between product and application is defined by the following annotation:
+    - codefresh.io/product: <product_name>. on the application CRD. the relation is one to many. (one product can have multiple applications)
+
+    - Application is a valid ArgoCD Application CRD.
+
+    - Environment is a logical entity that represents a environment (e.g dev, staging, production).
+  
     
     Environment is a logical entity that represents a environment (e.g dev, staging, production), products and environments are linked by application_labels or cluster_config.
     Environment is not a valid Kubernetes CRD, it is a logical entity. kind is always "NON_PROD" or "PROD" based on the environment type.
