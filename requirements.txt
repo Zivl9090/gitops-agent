@@ -1,6 +1,1 @@
-langchain  
-langchain-community 
-langchain-openai
-python-dotenv
-pydantic
-baml-py
+requests==2.19.0
